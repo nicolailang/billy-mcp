@@ -2,7 +2,7 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import * as z from 'zod/v4';
 import type { BillyClient } from '../billy-client.js';
 import { compactResponse, DEFAULT_PAGE_SIZE, errorResult, jsonResult, pagingShape, verbosityShape } from './helpers.js';
-import { confirmWrite, writeMode } from '../write-guard.js';
+import { confirmWrite, writesEnabled } from '../write-guard.js';
 
 const COMPACT_SPEC = {
   daybookTransactions: ['id', 'entryDate', 'voucherNo', 'description', 'state', 'apiType'],
@@ -56,7 +56,7 @@ export function registerDaybookTools(server: McpServer, billy: BillyClient): voi
     }
   );
 
-  if (writeMode === 'read-only') return;
+  if (!writesEnabled) return;
 
   server.registerTool(
     'create_daybook_transaction',

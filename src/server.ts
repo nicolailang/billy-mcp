@@ -11,7 +11,6 @@ import { registerOrganizationTools } from './tools/organization.js';
 import { registerPaymentTools } from './tools/payments.js';
 import { registerProductTools } from './tools/products.js';
 import { registerReportingTools } from './tools/reporting.js';
-import { registerScriptTools } from './tools/script.js';
 
 export function createServer(): McpServer {
   const server = new McpServer({ name: 'billy', version: '0.3.2' });
@@ -27,7 +26,6 @@ export function createServer(): McpServer {
   registerDaybookTools(server, billy);
   registerReportingTools(server, billy);
   registerAttachmentTools(server, billy);
-  registerScriptTools(server, billy);
   registerMiscTools(server, billy);
 
   return server;

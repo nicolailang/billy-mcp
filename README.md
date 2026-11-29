@@ -19,7 +19,7 @@ Ask your AI assistant things like:
 - *"Upload this receipt PDF and attach it to journal entry #67"*
 - *"Which invoices are overdue and unpaid?"*
 
-**40 tools** covering invoices, supplier bills, contacts, products, bank payments, manual journal entries (daybook transactions), postings, trial balance, bank reconciliation, file attachments, a sandboxed batch-scripting tool, and a raw API escape hatch for everything else.
+**39 tools** covering invoices, supplier bills, contacts, products, bank payments, manual journal entries (daybook transactions), postings, trial balance, bank reconciliation, file attachments, and a raw API escape hatch for everything else.
 
 ## Quick start
 
@@ -85,17 +85,24 @@ Every write (create/update/approve/void/pay/upload) is gated by `BILLY_WRITE_MOD
 | Mode | Behavior |
 | --- | --- |
 | `read-only` | Write tools are not registered at all; raw requests reject non-GET |
-| `confirm` **(default)** | Each write pauses and shows **you** a native approval dialog (MCP elicitation) with the full payload — the AI cannot approve its own writes |
+| `draft` **(default)** | Overview + invoice drafts: all read tools plus `create_invoice`, which is **always** created as a draft (no `state`, no manual `invoiceNo`). Nothing is booked and no invoice number is assigned until you approve the draft in Billy. All other write tools are not registered; raw requests reject non-GET. No approval dialog is needed |
+| `confirm` | Each write pauses and shows **you** a native approval dialog (MCP elicitation) with the full payload — the AI cannot approve its own writes |
 | `full` | Writes execute without approval |
 
 Fail-closed: if your MCP host doesn't support elicitation dialogs, `confirm` mode **blocks writes** with instructions instead of executing them. Irreversible operations (approve invoice, void entry, bank payments) are additionally flagged `destructiveHint` so hosts can add their own guardrails. Declining, dismissing, or leaving the checkbox unticked = nothing is booked.
+
+`draft` is the default, so a missing or forgotten `BILLY_WRITE_MODE` never enables booking: the AI can read everything and prepare invoice drafts, but the booking decision stays in Billy's own UI. To let the AI approve, void, pay or book with a per-write approval dialog, opt in explicitly:
+
+```json
+"env": { "BILLY_ACCESS_TOKEN": "<your token>", "BILLY_WRITE_MODE": "confirm" }
+```
 
 ## Environment variables
 
 | Variable | Required | Description |
 | --- | --- | --- |
 | `BILLY_ACCESS_TOKEN` | yes | Billy API access token (sent as `X-Access-Token`) |
-| `BILLY_WRITE_MODE` | no | `read-only`, `confirm` (default), or `full` |
+| `BILLY_WRITE_MODE` | no | `read-only`, `draft` (default), `confirm`, or `full` |
 | `BILLY_ORGANIZATION_ID` | no | Auto-resolved when the token maps to one company |
 | `BILLY_BASE_URL` | no | Defaults to `https://api.billysbilling.com/v2` |
 | `BILLY_LOCALE` | no | `en_US`, `da_DK`, `fr_FR`, `nl_NL`, `de_DE` |
@@ -103,7 +110,7 @@ Fail-closed: if your MCP host doesn't support elicitation dialogs, `confirm` mod
 ## Tools
 
 <details>
-<summary><b>Full tool list (40)</b></summary>
+<summary><b>Full tool list (39)</b></summary>
 
 **Organization & contacts** — `get_organization`, `list_contacts`, `get_contact`, `create_contact`, `update_contact`, `list_contact_persons`, `create_contact_person`
 
@@ -121,7 +128,7 @@ Fail-closed: if your MCP host doesn't support elicitation dialogs, `confirm` mod
 
 **Files & attachments** — `upload_file` (pdf/jpg/png/gif), `attach_file` (link to invoice/bill/journal entry), `list_files`, `list_attachments`
 
-**Power tools** — `execute_script` (sandboxed JS batch runner with server-enforced mutation log + `dry_run`), `billy_raw_request` (any Billy v2 endpoint)
+**Raw API** — `billy_raw_request` (any Billy v2 endpoint; GET-only in `read-only` and `draft` modes)
 
 </details>
 
@@ -131,7 +138,7 @@ Fail-closed: if your MCP host doesn't support elicitation dialogs, `confirm` mod
 - **`appliedFilters` transparency**: Billy silently ignores unknown query params — every list tool reports which filters ran server-side vs client-side, so the agent never mistakes "filter ignored" for "no results"
 - **Pre-flight validation**: imbalanced journal entries are rejected client-side with per-currency debit/credit totals before an approval is ever requested
 - **Idempotent retries**: `idempotencyKey` on journal entries dedupes safely after timeouts
-- **Batch with one approval**: `execute_script` runs loops (e.g. 34 voids) with a full audit log returned even when the script fails mid-run
+- **Batch with one approval**: `batch_void_daybook_transactions` voids up to 100 entries in one call with per-item results
 
 ## FAQ
 
@@ -139,7 +146,7 @@ Fail-closed: if your MCP host doesn't support elicitation dialogs, `confirm` mod
 
 **Does it work with Billy's free plan?** Yes, any account that can create access tokens at mit.billy.dk.
 
-**Can the AI spend my money?** In default `confirm` mode, no write happens without you clicking approve in a dialog the model can't touch. Use `read-only` for pure analysis sessions.
+**Can the AI spend my money?** In the default `draft` mode the AI can only prepare invoice drafts — nothing is booked until you approve them in Billy. In `confirm` mode, no write happens without you clicking approve in a dialog the model can't touch. Use `read-only` for pure analysis sessions.
 
 **Which AI apps are supported?** Anything speaking Model Context Protocol over stdio: Claude Desktop, Claude Code, Cursor, Windsurf, VS Code (GitHub Copilot), Zed, and more.
 
