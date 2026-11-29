@@ -4,7 +4,7 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import * as z from 'zod/v4';
 import type { BillyClient } from '../billy-client.js';
 import { compactResponse, DEFAULT_PAGE_SIZE, errorResult, jsonResult, pagingShape, verbosityShape } from './helpers.js';
-import { confirmWrite, writeMode } from '../write-guard.js';
+import { confirmWrite, writesEnabled } from '../write-guard.js';
 
 /** Billy /files only accepts these types — anything else returns a generic 422. */
 const MIME_BY_EXT: Record<string, string> = {
@@ -67,7 +67,7 @@ export function registerAttachmentTools(server: McpServer, billy: BillyClient): 
     }
   );
 
-  if (writeMode === 'read-only') return;
+  if (!writesEnabled) return;
 
   server.registerTool(
     'upload_file',

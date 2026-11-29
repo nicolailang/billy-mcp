@@ -2,7 +2,7 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import * as z from 'zod/v4';
 import type { BillyClient } from '../billy-client.js';
 import { DEFAULT_PAGE_SIZE, compactResponse, errorResult, jsonResult, pagingShape, verbosityShape } from './helpers.js';
-import { confirmWrite, writeMode } from '../write-guard.js';
+import { confirmWrite, writesEnabled } from '../write-guard.js';
 
 const PAYMENT_FIELDS = {
   bankPayments: ['id', 'entryDate', 'cashAmount', 'cashSide', 'cashAccountId', 'contactId', 'isVoided'],
@@ -10,7 +10,7 @@ const PAYMENT_FIELDS = {
 };
 
 export function registerPaymentTools(server: McpServer, billy: BillyClient): void {
-  if (writeMode !== 'read-only') {
+  if (writesEnabled) {
     server.registerTool(
       'create_bank_payment',
       {

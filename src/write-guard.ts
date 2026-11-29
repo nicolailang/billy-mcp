@@ -1,8 +1,8 @@
 import { cap } from './tools/helpers.js';
 
-type WriteMode = 'read-only' | 'confirm' | 'full';
+type WriteMode = 'read-only' | 'draft' | 'confirm' | 'full';
 
-const VALID_MODES: WriteMode[] = ['read-only', 'confirm', 'full'];
+const VALID_MODES: WriteMode[] = ['read-only', 'draft', 'confirm', 'full'];
 
 /** Resolves the write mode from BILLY_WRITE_MODE. Missing/empty → 'confirm'. Invalid → throws. */
 function getWriteMode(): WriteMode {
@@ -17,6 +17,15 @@ function getWriteMode(): WriteMode {
 
 /** Write mode resolved once at startup (throws early on invalid env). */
 export const writeMode = getWriteMode();
+
+/**
+ * 'draft' mode: read tools plus create_invoice forced to state=draft. Nothing is booked —
+ * the user approves drafts in Billy. Every other write tool stays unregistered.
+ */
+export const draftOnly = writeMode === 'draft';
+
+/** True when general write tools (gated by confirmWrite) may be registered. */
+export const writesEnabled = writeMode === 'confirm' || writeMode === 'full';
 
 type GateResult =
   | { ok: true }
@@ -38,6 +47,8 @@ export async function confirmWrite(
   opts: { operation: string; details: Record<string, unknown> }
 ): Promise<GateResult> {
   if (writeMode === 'full') return { ok: true };
+  // Defence in depth: write tools are not registered in these modes, so reaching here is a bug.
+  if (!writesEnabled) return blocked(`BILLY_WRITE_MODE=${writeMode}: write operation NOT executed`);
 
   const detailsJson = cap(JSON.stringify(opts.details, null, 2), 1500);
 

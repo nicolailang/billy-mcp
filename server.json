@@ -25,7 +25,7 @@
         },
         {
           "name": "BILLY_WRITE_MODE",
-          "description": "Write protection: read-only, confirm (default, requires elicitation-capable host), or full",
+          "description": "Write protection: read-only, draft (invoice drafts only), confirm (default, requires elicitation-capable host), or full",
           "isRequired": false,
           "format": "string"
         },

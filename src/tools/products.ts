@@ -2,7 +2,7 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import * as z from 'zod/v4';
 import type { BillyClient } from '../billy-client.js';
 import { DEFAULT_PAGE_SIZE, compactResponse, errorResult, jsonResult, pagingShape, verbosityShape } from './helpers.js';
-import { confirmWrite, writeMode } from '../write-guard.js';
+import { confirmWrite, writesEnabled } from '../write-guard.js';
 
 const PRODUCT_FIELDS = {
   products: ['id', 'name', 'productNo', 'accountId', 'isArchived'],
@@ -57,7 +57,7 @@ export function registerProductTools(server: McpServer, billy: BillyClient): voi
     }
   );
 
-  if (writeMode !== 'read-only') {
+  if (writesEnabled) {
     server.registerTool(
       'create_product',
       {
