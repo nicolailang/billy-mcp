@@ -85,16 +85,16 @@ Every write (create/update/approve/void/pay/upload) is gated by `BILLY_WRITE_MOD
 | Mode | Behavior |
 | --- | --- |
 | `read-only` | Write tools are not registered at all; raw requests reject non-GET |
-| `draft` | Overview + invoice drafts: all read tools plus `create_invoice`, which is **always** created as a draft (no `state`, no manual `invoiceNo`). Nothing is booked and no invoice number is assigned until you approve the draft in Billy. All other write tools are not registered; raw requests reject non-GET. No approval dialog is needed |
-| `confirm` **(default)** | Each write pauses and shows **you** a native approval dialog (MCP elicitation) with the full payload — the AI cannot approve its own writes |
+| `draft` **(default)** | Overview + invoice drafts: all read tools plus `create_invoice`, which is **always** created as a draft (no `state`, no manual `invoiceNo`). Nothing is booked and no invoice number is assigned until you approve the draft in Billy. All other write tools are not registered; raw requests reject non-GET. No approval dialog is needed |
+| `confirm` | Each write pauses and shows **you** a native approval dialog (MCP elicitation) with the full payload — the AI cannot approve its own writes |
 | `full` | Writes execute without approval |
 
 Fail-closed: if your MCP host doesn't support elicitation dialogs, `confirm` mode **blocks writes** with instructions instead of executing them. Irreversible operations (approve invoice, void entry, bank payments) are additionally flagged `destructiveHint` so hosts can add their own guardrails. Declining, dismissing, or leaving the checkbox unticked = nothing is booked.
 
-**Getting started?** Use `draft`: the AI can read everything and prepare invoice drafts, but the booking decision stays in Billy's own UI.
+`draft` is the default, so a missing or forgotten `BILLY_WRITE_MODE` never enables booking: the AI can read everything and prepare invoice drafts, but the booking decision stays in Billy's own UI. To let the AI approve, void, pay or book with a per-write approval dialog, opt in explicitly:
 
 ```json
-"env": { "BILLY_ACCESS_TOKEN": "<your token>", "BILLY_WRITE_MODE": "draft" }
+"env": { "BILLY_ACCESS_TOKEN": "<your token>", "BILLY_WRITE_MODE": "confirm" }
 ```
 
 ## Environment variables
@@ -102,7 +102,7 @@ Fail-closed: if your MCP host doesn't support elicitation dialogs, `confirm` mod
 | Variable | Required | Description |
 | --- | --- | --- |
 | `BILLY_ACCESS_TOKEN` | yes | Billy API access token (sent as `X-Access-Token`) |
-| `BILLY_WRITE_MODE` | no | `read-only`, `draft`, `confirm` (default), or `full` |
+| `BILLY_WRITE_MODE` | no | `read-only`, `draft` (default), `confirm`, or `full` |
 | `BILLY_ORGANIZATION_ID` | no | Auto-resolved when the token maps to one company |
 | `BILLY_BASE_URL` | no | Defaults to `https://api.billysbilling.com/v2` |
 | `BILLY_LOCALE` | no | `en_US`, `da_DK`, `fr_FR`, `nl_NL`, `de_DE` |
@@ -146,7 +146,7 @@ Fail-closed: if your MCP host doesn't support elicitation dialogs, `confirm` mod
 
 **Does it work with Billy's free plan?** Yes, any account that can create access tokens at mit.billy.dk.
 
-**Can the AI spend my money?** In default `confirm` mode, no write happens without you clicking approve in a dialog the model can't touch. Use `draft` to let the AI prepare invoice drafts that you approve in Billy, or `read-only` for pure analysis sessions.
+**Can the AI spend my money?** In the default `draft` mode the AI can only prepare invoice drafts — nothing is booked until you approve them in Billy. In `confirm` mode, no write happens without you clicking approve in a dialog the model can't touch. Use `read-only` for pure analysis sessions.
 
 **Which AI apps are supported?** Anything speaking Model Context Protocol over stdio: Claude Desktop, Claude Code, Cursor, Windsurf, VS Code (GitHub Copilot), Zed, and more.
 

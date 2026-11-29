@@ -38,16 +38,15 @@ after(() => mock.close());
 
 /** Minimal MCP stdio client. Elicitation is NOT advertised, so confirm mode must fail closed. */
 function startServer(writeMode) {
-  const child = spawn(process.execPath, [SERVER], {
-    env: {
-      ...process.env,
-      BILLY_ACCESS_TOKEN: 'test-token',
-      BILLY_ORGANIZATION_ID: 'org1',
-      BILLY_BASE_URL: baseUrl,
-      BILLY_WRITE_MODE: writeMode
-    },
-    stdio: ['pipe', 'pipe', 'pipe']
-  });
+  const env = {
+    ...process.env,
+    BILLY_ACCESS_TOKEN: 'test-token',
+    BILLY_ORGANIZATION_ID: 'org1',
+    BILLY_BASE_URL: baseUrl,
+    BILLY_WRITE_MODE: writeMode
+  };
+  if (writeMode === undefined) delete env.BILLY_WRITE_MODE; // exercise the built-in default
+  const child = spawn(process.execPath, [SERVER], { env, stdio: ['pipe', 'pipe', 'pipe'] });
   let buf = '';
   let nextId = 0;
   const pending = new Map();
@@ -157,6 +156,20 @@ describe('draft', () => {
       assert.equal(r.isError, true, method);
     }
     assert.equal(hits.length, 0);
+  });
+});
+
+describe('default (BILLY_WRITE_MODE unset)', () => {
+  let s;
+  before(async () => { s = startServer(undefined); await s.init(); });
+  after(() => s.stop());
+
+  test('behaves as draft: create_invoice is the only write tool', async () => {
+    const tools = await s.tools();
+    const names = tools.map((t) => t.name);
+    assert.deepEqual(names.filter((n) => WRITE_TOOLS.includes(n)), ['create_invoice']);
+    const props = Object.keys(tools.find((t) => t.name === 'create_invoice').inputSchema.properties);
+    assert.ok(!props.includes('state'));
   });
 });
 

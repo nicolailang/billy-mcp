@@ -4,14 +4,14 @@ type WriteMode = 'read-only' | 'draft' | 'confirm' | 'full';
 
 const VALID_MODES: WriteMode[] = ['read-only', 'draft', 'confirm', 'full'];
 
-/** Resolves the write mode from BILLY_WRITE_MODE. Missing/empty → 'confirm'. Invalid → throws. */
+/** Resolves the write mode from BILLY_WRITE_MODE. Missing/empty → 'draft' (safest mode that still writes). Invalid → throws. */
 function getWriteMode(): WriteMode {
   const raw = (process.env.BILLY_WRITE_MODE ?? '').trim().toLowerCase();
-  if (!raw) return 'confirm';
+  if (!raw) return 'draft';
   if ((VALID_MODES as string[]).includes(raw)) return raw as WriteMode;
   throw new Error(
     `Invalid BILLY_WRITE_MODE: '${process.env.BILLY_WRITE_MODE}'. Valid values: ${VALID_MODES.join(', ')} ` +
-      "(default 'confirm' when unset)."
+      "(default 'draft' when unset)."
   );
 }
 
